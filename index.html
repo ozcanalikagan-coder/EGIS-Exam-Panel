@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EGİS Results Portal</title>
+<meta name="claude:search" content="A results portal for the EGİS 7 and EGİS 8 exams with separate student and administration accounts. Students see results status, announcements, help and an exam entrance pass; administrators browse by continent, country and city and write announcements. Deep blue glass look with an animated globe. Also known as a school exam portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Manrope:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one deep-blue world. Login = globe panel + glass form. App = top bar, tab strip, glass panels. */
+:root{
+  --bg:#040d22; --ink:#eaf2ff; --muted:#9db4d8; --line:rgba(140,180,255,.2);
+  --glass:rgba(18,46,104,.42);
+  --blue:#2f7bff; --sky:#4cc3ff; --cyan:#35e0ff; --amber:#ffc46b; --red:#ff8d8d;
+  --display:'Sora','Trebuchet MS',system-ui,sans-serif;
+  --body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;position:relative;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:
+  radial-gradient(900px 600px at 85% -10%,rgba(47,123,255,.45),transparent 60%),
+  radial-gradient(700px 500px at -5% 105%,rgba(53,224,255,.22),transparent 60%),
+  linear-gradient(160deg,#061330 0%,#040d22 60%)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(140,180,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(140,180,255,.06) 1px,transparent 1px);
+  background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 30%,#000 20%,transparent 75%)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.12}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+[hidden]{display:none!important}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,5,25,.35),inset 0 1px 0 rgba(255,255,255,.07)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 20px;font-weight:700;cursor:pointer;color:#03122e;background:linear-gradient(135deg,var(--cyan),var(--sky) 55%,#7aa8ff);box-shadow:0 8px 24px rgba(53,224,255,.28);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(53,224,255,.38)}
+.btn:active{transform:translateY(0)}
+.btn[disabled]{opacity:.7;cursor:progress}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.12)}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:7px;color:#cfe0ff}
+.field{margin-bottom:18px}
+input,select,textarea{width:100%;padding:13px 15px;border:1.5px solid var(--line);border-radius:12px;background:rgba(3,12,34,.6);transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:#6f87b0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 4px rgba(53,224,255,.18)}
+select option{background:#0a2150}
+select:disabled{opacity:.55}
+input[type="date"]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<style>
+#login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;align-items:stretch}
+.stage{position:relative;padding:40px clamp(24px,5vw,72px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden}
+.brandrow{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;letter-spacing:.04em;color:var(--muted)}
+.brandrow svg{width:40px;height:40px;flex:none}
+.brandrow b{display:block;color:var(--ink);font-family:var(--display);font-size:15px;letter-spacing:0}
+.globebox{position:relative;flex:1;min-height:300px}
+.globebox canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage h1{font-size:clamp(40px,6vw,78px);font-weight:800;letter-spacing:-.03em}
+.stage h1 span{background:linear-gradient(90deg,var(--cyan),#7aa8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stage p.lead{max-width:44ch;color:var(--muted);margin:14px 0 0;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.chip{padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;font-weight:600;color:#cfe0ff}
+.formside{display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.logincard{width:100%;max-width:440px;padding:38px 34px}
+.logincard h2{font-size:30px;font-weight:700}
+.logincard .sub{color:var(--muted);margin:8px 0 26px}
+.inwrap{position:relative}
+.toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;padding:8px 10px;cursor:pointer;border-radius:8px}
+.toggle:hover{color:var(--ink)}
+.err{min-height:22px;margin:0 0 14px;color:var(--red);font-size:14px;font-weight:600}
+.logincard .btn{width:100%;font-size:16px}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.credit{margin:22px 0 0;text-align:center;color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  #login{grid-template-columns:1fr}
+  .stage{padding:28px 20px 8px}
+  .globebox{min-height:230px;flex:none;height:230px}
+  .chips{display:none}
+}
+</style>
+<main id="login">
+  <section class="stage">
+    <div class="brandrow">
+      <svg viewBox="0 0 40 40" fill="none" stroke="#4cc3ff" stroke-width="1.6" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="rgba(47,123,255,.25)"/><ellipse cx="20" cy="20" rx="7" ry="17"/><path d="M3 20h34M6 11h28M6 29h28"/></svg>
+      <div><b>The Earth Tech Company</b>Department of Education</div>
+    </div>
+    <div class="globebox"><canvas class="globe" aria-hidden="true"></canvas></div>
+    <div>
+      <h1>EGİS <span>Results Portal</span></h1>
+      <p class="lead">Sign in to see your exam results, read official announcements and contact the Department of Education.</p>
+      <div class="chips"><span class="chip">EGİS 7 &amp; EGİS 8</span><span class="chip">Announcements</span><span class="chip">Assistance</span></div>
+    </div>
+  </section>
+  <section class="formside">
+    <form class="logincard glass" id="loginForm" autocomplete="off" novalidate>
+      <h2>Welcome to the EGİS Results Portal</h2>
+      <p class="sub">Enter your username and password to continue.</p>
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" type="text" autocapitalize="off" spellcheck="false" placeholder="Your username">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="inwrap">
+          <input id="password" type="password" placeholder="Your password">
+          <button class="toggle" id="toggle" type="button" aria-controls="password" aria-pressed="false">Show</button>
+        </div>
+      </div>
+      <p class="err" id="err" role="alert" aria-live="polite"></p>
+      <button class="btn" type="submit">Sign in</button>
+      <p class="credit">Created by The Earth Tech Company &ndash; Department of Education</p>
+    </form>
+  </section>
+</main>
+
+<!-- APP SHELL -->
+<style>
+#app{min-height:100vh;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:5;background:rgba(4,13,34,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.topin{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{display:flex;align-items:center;gap:12px;min-width:0}
+.logo svg{width:38px;height:38px;flex:none}
+.logo b{display:block;font-family:var(--display);font-size:17px;line-height:1.1}
+.logo small{display:block;color:var(--muted);font-size:12px}
+.who{display:flex;align-items:center;gap:10px;flex:none}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#03122e;background:linear-gradient(135deg,var(--cyan),#7aa8ff)}
+.who .nm{font-weight:600;font-size:14px;line-height:1.2}
+.who .nm small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.tabs{max-width:1100px;margin:0 auto;padding:0 16px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:8px;padding:12px 16px;border:0;background:none;color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:color .15s}
+.tab svg{width:18px;height:18px}
+.tab:hover{color:var(--ink)}
+.tab[aria-current="page"]{color:var(--cyan);border-bottom-color:var(--cyan)}
+.main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:32px 16px 40px}
+.view{display:grid;gap:22px;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.footer{border-top:1px solid var(--line);padding:20px 16px;text-align:center;color:var(--muted);font-size:13px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sky)}
+.pagehead h1{font-size:clamp(28px,4.5vw,40px);font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.pagehead p{color:var(--muted);margin:10px 0 0;max-width:60ch}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(53,224,255,.14);color:var(--cyan)}
+.badge.lockd{background:rgba(255,196,107,.14);color:var(--amber)}
+@media (max-width:620px){.who .nm{display:none}.logo small{display:none}}
+</style>
+<div id="app" hidden>
+  <header class="top">
+    <div class="topin">
+      <div class="logo">
+        <svg viewBox="0 0 40 40" fill="none" stroke="#4cc3ff" stroke-width="1.6" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="rgba(47,123,255,.25)"/><ellipse cx="20" cy="20" rx="7" ry="17"/><path d="M3 20h34M6 11h28M6 29h28"/></svg>
+        <div><b>EGİS Results Portal</b><small>The Earth Tech Company &ndash; Department of Education</small></div>
+      </div>
+      <div class="who">
+        <div class="avatar" id="avatar" aria-hidden="true"></div>
+        <div class="nm"><span id="whoName"></span><small id="whoRole"></small></div>
+        <button class="btn ghost" id="logout" type="button" style="padding:9px 14px">Log out</button>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Main sections"></nav>
+  </header>
+
+  <main class="main">
+
+    <!-- STUDENT HOME -->
+    <style>
+    .hero{position:relative;overflow:hidden;padding:clamp(24px,4vw,44px);display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:center;min-height:300px;background:linear-gradient(135deg,rgba(47,123,255,.35),rgba(10,33,80,.5))}
+    .hero h1{font-size:clamp(30px,5vw,54px);font-weight:800;letter-spacing:-.025em;margin:8px 0 12px}
+    .hero h1 span{background:linear-gradient(90deg,var(--cyan),#9dbcff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero p{color:#c5d8f7;max-width:46ch;margin:0 0 22px}
+    .hero .acts{display:flex;flex-wrap:wrap;gap:10px}
+    .herog{position:relative;min-height:240px;height:100%}
+    .herog canvas{position:absolute;inset:0;width:100%;height:100%}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .stat{padding:20px 22px}
+    .stat span{font-size:13px;color:var(--muted);font-weight:600}
+    .stat strong{display:block;font-family:var(--display);font-size:34px;line-height:1.2;margin-top:4px}
+    .stat em{font-style:normal;font-size:13px;color:var(--amber);font-weight:700}
+    .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .box{padding:24px}
+    .box h2{font-size:20px;font-weight:700;margin-bottom:12px}
+    .box p{color:var(--muted);margin:0 0 16px}
+    .btnrow{display:flex;flex-wrap:wrap;gap:10px}
+    @media (max-width:820px){.hero{grid-template-columns:1fr}.herog{min-height:200px;order:-1}.stats,.twocol{grid-template-columns:1fr}}
+    </style>
+    <section class="view" id="home" hidden>
+      <div class="hero glass">
+        <div>
+          <div class="eyebrow">EGİS Results Portal</div>
+          <h1 id="hello"></h1>
+          <p>Welcome to the EGİS Results Portal. Check your exam results, read announcements and contact the Department of Education from here.</p>
+          <div class="acts">
+            <button class="btn" data-go="results" type="button">Open my results</button>
+            <button class="btn ghost" data-go="announcements" type="button">Read announcements</button>
+          </div>
+        </div>
+        <div class="herog"><canvas class="globe" aria-hidden="true"></canvas></div>
+      </div>
+      <div class="stats">
+        <div class="stat glass"><span>Exams on the system</span><strong>2</strong><em>EGİS 7 &amp; EGİS 8</em></div>
+        <div class="stat glass"><span>EGİS 8 results</span><strong>Locked</strong><em>Not published yet</em></div>
+        <div class="stat glass"><span>Announcements</span><strong>2</strong><em>From the Department of Education</em></div>
+      </div>
+      <div class="twocol">
+        <div class="box glass">
+          <h2>Next exam: EGİS 8</h2>
+          <p>Your exam entrance code is on your Account page.</p>
+          <button class="btn ghost" data-go="account" type="button">Open my account</button>
+        </div>
+        <div class="box glass">
+          <h2>Need help?</h2>
+          <p>If you have a problem with your account or your results, write to the Department of Education.</p>
+          <button class="btn ghost" data-go="assistance" type="button">Go to Assistance</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN MAIN PAGE -->
+    <section class="view" id="a-home" hidden>
+      <div class="hero glass">
+        <div>
+          <div class="eyebrow">Administration</div>
+          <h1 id="aHello"></h1>
+          <p>Administrators can access the students' exam results from here.</p>
+          <div class="acts">
+            <button class="btn" data-go="a-results" type="button">Open results</button>
+            <button class="btn ghost" data-go="a-compose" type="button">Write an announcement</button>
+          </div>
+        </div>
+        <div class="herog"><canvas class="globe" aria-hidden="true"></canvas></div>
+      </div>
+      <div class="stats">
+        <div class="stat glass"><span>Exams on the system</span><strong>2</strong><em>EGİS 7 &amp; EGİS 8</em></div>
+        <div class="stat glass"><span>Student accounts</span><strong>4</strong><em>Individual accounts</em></div>
+        <div class="stat glass"><span>EGİS 8 results</span><strong>Locked</strong><em>Exam not held yet</em></div>
+      </div>
+    </section>
+
+    <!-- STUDENT RESULTS -->
+    <style>
+    .exams{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .exam{text-align:left;cursor:pointer;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--glass);backdrop-filter:blur(14px);position:relative;overflow:hidden;transition:transform .15s,border-color .15s,background .15s;display:block;width:100%}
+    .exam:hover{transform:translateY(-3px);border-color:rgba(76,195,255,.55)}
+    .exam[aria-pressed="true"]{border-color:var(--cyan);background:linear-gradient(135deg,rgba(53,224,255,.16),rgba(47,123,255,.3))}
+    .exam .num{font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1}
+    .exam .num small{font-size:16px;font-weight:700;color:var(--sky);margin-right:6px;letter-spacing:.06em}
+    .exam p{margin:10px 0 14px;color:var(--muted);font-size:14px}
+    .exam::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;border:1px solid var(--line);box-shadow:0 0 0 22px rgba(140,180,255,.05),0 0 0 44px rgba(140,180,255,.03)}
+    .detail{padding:28px}
+    .detail h2{font-size:24px;font-weight:700}
+    .notice{display:flex;gap:16px;align-items:flex-start;margin-top:16px;padding:18px 20px;border-radius:14px;background:rgba(255,196,107,.1);border:1px solid rgba(255,196,107,.35)}
+    .notice svg{width:28px;height:28px;flex:none;color:var(--amber)}
+    .notice p{margin:0;color:#ffe4b8}
+    .notice strong{display:block;color:var(--amber);margin-bottom:2px}
+    .rtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+    .rt{padding:18px;border:1px dashed rgba(140,180,255,.35);border-radius:14px;background:rgba(3,12,34,.5)}
+    .rt span{font-size:13px;color:var(--muted);font-weight:600}
+    .rt strong{display:block;font-family:var(--display);font-size:32px;color:#6f87b0;margin-top:4px;line-height:1.2}
+    .rt small{display:flex;align-items:center;gap:6px;color:#6f87b0;font-size:12px;margin-top:6px}
+    .rt small svg{width:13px;height:13px}
+    .prompt{padding:30px;text-align:center;color:var(--muted)}
+    @media (max-width:760px){.exams{grid-template-columns:1fr}.rtiles{grid-template-columns:1fr 1fr}}
+    @media (max-width:420px){.rtiles{grid-template-columns:1fr}}
+    </style>
+    <section class="view" id="results" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Results</div>
+        <h1>Exam results</h1>
+        <p>Choose an exam to see the status of your results.</p>
+      </div>
+      <div class="exams">
+        <button class="exam" type="button" data-exam="egis7" aria-pressed="false"><div class="num"><small>EGİS</small>7</div><p>Results published to students outside the system.</p><span class="badge lockd">Not on the system</span></button>
+        <button class="exam" type="button" data-exam="egis8" aria-pressed="false"><div class="num"><small>EGİS</small>8</div><p>Exam not held yet. Results are locked.</p><span class="badge lockd">Locked</span></button>
+      </div>
+      <div class="detail glass prompt" id="detail">Select EGİS 7 or EGİS 8 above to continue.</div>
+    </section>
+
+    <!-- ADMIN RESULTS -->
+    <style>
+    .step{margin-top:22px}
+    .step:first-child{margin-top:0}
+    .steplabel{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;color:#cfe0ff;margin-bottom:10px}
+    .steplabel i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:linear-gradient(135deg,var(--cyan),#7aa8ff);color:#03122e}
+    .controw{display:flex;flex-wrap:wrap;gap:8px}
+    .cbtn{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:700;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}
+    .cbtn:hover{background:rgba(255,255,255,.12)}
+    .cbtn[aria-pressed="true"]{background:linear-gradient(135deg,rgba(53,224,255,.25),rgba(47,123,255,.4));border-color:var(--cyan);color:#fff}
+    .citygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+    .city{text-align:left;padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:rgba(3,12,34,.5);cursor:pointer;transition:transform .15s,border-color .15s}
+    .city:hover{transform:translateY(-2px);border-color:rgba(76,195,255,.6)}
+    .city[aria-pressed="true"]{border-color:var(--cyan);background:linear-gradient(135deg,rgba(53,224,255,.16),rgba(47,123,255,.28))}
+    .city b{display:block;font-family:var(--display);font-size:18px}
+    .city span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+    .empty{padding:16px 18px;border-radius:14px;border:1px dashed var(--line);color:var(--muted)}
+    .stutable{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+    .stutable th{text-align:left;color:var(--muted);font-weight:600;font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line)}
+    .stutable td{padding:14px 12px;border-bottom:1px solid rgba(140,180,255,.1)}
+    .stutable td:first-child{font-weight:700}
+    .lockpill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(255,196,107,.12);color:var(--amber);font-weight:700;font-size:13px;white-space:nowrap}
+    .lockpill svg{width:14px;height:14px}
+    .tablewrap{overflow-x:auto}
+    </style>
+    <section class="view" id="a-results" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Administration &middot; Results</div>
+        <h1>Exam results</h1>
+        <p>Choose an exam to see the status of its results.</p>
+      </div>
+      <div class="exams">
+        <button class="exam aexam" type="button" data-exam="egis7" aria-pressed="false"><div class="num"><small>EGİS</small>7</div><p>Published, but not put on this system.</p><span class="badge lockd">Students cannot see results</span></button>
+        <button class="exam aexam" type="button" data-exam="egis8" aria-pressed="false"><div class="num"><small>EGİS</small>8</div><p>The exam has not been held yet.</p><span class="badge lockd">Not held yet</span></button>
+      </div>
+      <div class="detail glass prompt" id="aDetail">Select EGİS 7 or EGİS 8 above to continue.</div>
+      <div class="detail glass" id="aLoc" hidden>
+        <h2>Find students by location</h2>
+        <p style="color:var(--muted);margin:8px 0 22px">Choose a continent, then a country, then a city to see the students there.</p>
+        <div class="step">
+          <div class="steplabel"><i>1</i>Continent</div>
+          <div class="controw" id="contRow"></div>
+        </div>
+        <div class="step">
+          <div class="steplabel"><i>2</i><label for="countrySel" style="margin:0">Country</label></div>
+          <select id="countrySel" disabled><option>Choose a continent first</option></select>
+        </div>
+        <div class="step">
+          <div class="steplabel"><i>3</i>City</div>
+          <div id="cityBox"><div class="empty">Choose a country to see its cities.</div></div>
+        </div>
+        <div class="step" id="stuBox" hidden></div>
+      </div>
+    </section>
+
+    <!-- EXAM MATERIALS (both) -->
+    <style>
+    .papers{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+    .paper{padding:24px;display:flex;flex-direction:column;gap:12px}
+    .paper .ptop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .pdfi{width:48px;height:60px;border-radius:8px;background:linear-gradient(160deg,rgba(76,195,255,.3),rgba(47,123,255,.5));border:1px solid rgba(120,190,255,.5);display:grid;place-items:end center;padding-bottom:7px;font-family:var(--display);font-weight:800;font-size:12px;letter-spacing:.08em}
+    .paper h2{font-size:20px;font-weight:700}
+    .paper p{margin:0;color:var(--muted);font-size:15px}
+    .paper .meta{font-size:13px;color:#6f87b0;font-weight:600}
+    .paper .btn{text-decoration:none}
+    .pacts{margin-top:auto;display:flex;flex-wrap:wrap;gap:10px}
+    .paper.draft{border-color:rgba(255,196,107,.4)}
+    .paper .notice{margin-top:0;padding:12px 14px}
+    .paper .notice p{color:#ffe4b8;font-size:14px}
+    .qpart{display:grid;gap:16px}
+    .partt{font-size:24px;font-weight:800;letter-spacing:-.01em}
+    .qcard{padding:24px}
+    .qcard .qtop{margin-bottom:12px}
+    .qtext{white-space:pre-line;margin:0 0 16px;color:#d6e4fb;max-width:72ch}
+    .ans{margin-top:16px;padding:16px 18px;border-radius:14px;background:rgba(53,224,255,.08);border:1px solid rgba(53,224,255,.35)}
+    .ans b{display:block;color:var(--cyan);margin-bottom:6px;font-family:var(--display)}
+    .ans .qtext{margin:0;color:#eaf2ff}
+    </style>
+    <section class="view" id="papers" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Exam Materials</div>
+        <h1>Exam materials</h1>
+        <p>Study with practice questions and look at the previous exams.</p>
+      </div>
+      <h2 class="subh">Exam studying material</h2>
+      <div class="papers" id="studyList"></div>
+      <h2 class="subh">Previous exams</h2>
+      <div class="papers" id="paperList"></div>
+    </section>
+    <section class="view" id="a-papers" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Administration &middot; Exam Materials</div>
+        <h1>Exam materials</h1>
+        <p>Studying material and exam files. The EGİS 8 exam is still being prepared.</p>
+      </div>
+      <h2 class="subh">Exam studying material</h2>
+      <div class="papers" id="aStudyList"></div>
+      <h2 class="subh">Previous exams</h2>
+      <div class="papers" id="aPaperList"></div>
+      <h2 class="subh">Upcoming exam</h2>
+      <div class="papers" id="aUpcomingList"></div>
+    </section>
+    <section class="view" id="study" hidden>
+      <div><button class="btn ghost" id="studyBack" type="button" style="padding:9px 16px">&larr; Back to exam materials</button></div>
+      <div class="pagehead">
+        <div class="eyebrow">Exam studying material</div>
+        <h1 id="studyTitle"></h1>
+        <p id="studyDesc"></p>
+      </div>
+      <div class="list" id="studyBody"></div>
+    </section>
+
+    <!-- ANNOUNCEMENTS (student) -->
+    <style>
+    .ann{padding:28px;position:relative;overflow:hidden}
+    .ann::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--cyan),var(--blue))}
+    .anntop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .anntop h2{font-size:18px;font-weight:700}
+    .ann p{margin:0 0 14px;max-width:70ch;color:#d6e4fb}
+    .sign{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+    .sign b{display:block;color:var(--ink);font-family:var(--display);font-size:16px;margin-top:6px}
+    .list{display:grid;gap:22px}
+    .headrow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+    .subh{font-size:20px;font-weight:700}
+    </style>
+    <section class="view" id="announcements" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Announcements</div>
+        <h1>Announcements</h1>
+        <p>Official notices from the Department of Education.</p>
+      </div>
+      <div class="list" id="annList"></div>
+    </section>
+
+    <!-- ANNOUNCEMENTS (admin) -->
+    <section class="view" id="a-announcements" hidden>
+      <div class="headrow">
+        <div class="pagehead">
+          <div class="eyebrow">Administration &middot; Announcements</div>
+          <h1>Announcements</h1>
+          <p>Write a new announcement or review the previous ones.</p>
+        </div>
+        <button class="btn" data-go="a-compose" type="button">Write an announcement</button>
+      </div>
+      <h2 class="subh">Previous announcements</h2>
+      <div class="list" id="aAnnList"></div>
+    </section>
+
+    <!-- COMPOSE ANNOUNCEMENT (admin) -->
+    <style>
+    .compose{padding:28px;max-width:760px}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    textarea{min-height:170px;resize:vertical}
+    .count{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+    .status{display:none;gap:12px;align-items:flex-start;margin-bottom:16px;padding:14px 16px;border-radius:12px;font-weight:600;font-size:15px}
+    .status.show{display:flex}
+    .status.bad{background:rgba(255,141,141,.12);border:1px solid rgba(255,141,141,.45);color:#ffc2c2}
+    .status.warn{background:rgba(255,196,107,.1);border:1px solid rgba(255,196,107,.4);color:#ffe0b0}
+    .spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(3,18,46,.3);border-top-color:#03122e;animation:sp .7s linear infinite;display:none}
+    .sending .spin{display:inline-block}
+    @keyframes sp{to{transform:rotate(360deg)}}
+    @media (max-width:560px){.grid2{grid-template-columns:1fr}}
+    </style>
+    <section class="view" id="a-compose" hidden>
+      <div><button class="btn ghost" data-go="a-announcements" type="button" style="padding:9px 16px">&larr; Back to announcements</button></div>
+      <div class="pagehead">
+        <div class="eyebrow">Administration &middot; New announcement</div>
+        <h1>Write an announcement</h1>
+        <p>Fill in every box, then press Send.</p>
+      </div>
+      <form class="compose glass" id="annForm" novalidate>
+        <div class="status" id="annStatus" role="alert"></div>
+        <div class="grid2">
+          <div class="field"><label for="anName">Name</label><input id="anName" type="text" placeholder="Your name"></div>
+          <div class="field"><label for="anSurname">Surname</label><input id="anSurname" type="text" placeholder="Your surname"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="anDate">Date</label><input id="anDate" type="date"></div>
+          <div class="field"><label for="anType">Announcement Type</label>
+            <select id="anType">
+              <option>Exam Results Publishing</option>
+              <option>Exam Date Change</option>
+              <option>Exam Instructions</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="anText">Announcement Text</label>
+          <textarea id="anText" maxlength="2000" placeholder="Write your announcement here"></textarea>
+          <div class="count"><span></span><span id="anCnt">0 / 2000</span></div>
+        </div>
+        <div class="field"><label for="anTo">The Ones Receiving It</label>
+          <select id="anTo">
+            <option>Main Administration</option>
+            <option>Administration</option>
+            <option>Administration and Students</option>
+          </select>
+        </div>
+        <button class="btn" id="annBtn" type="submit"><span class="spin" aria-hidden="true"></span><span id="annBtnTxt">Send</span></button>
+      </form>
+    </section>
+
+    <!-- ASSISTANCE (both) -->
+    <style>
+    .assist{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:start}
+    .assist form{padding:28px}
+    .assist .side{padding:26px}
+    .assist .side h2{font-size:18px;font-weight:700;margin-bottom:12px}
+    .assist .side ol{margin:0;padding-left:20px;color:var(--muted)}
+    .assist .side li{margin-bottom:10px}
+    @media (max-width:820px){.assist{grid-template-columns:1fr}}
+    </style>
+    <section class="view" id="assistance" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Assistance</div>
+        <h1>Contact the Department of Education</h1>
+        <p>Tell us about the problem you are facing and write your message below.</p>
+      </div>
+      <div class="assist">
+        <form class="glass" id="helpForm" novalidate>
+          <div class="status" id="helpStatus" role="alert"></div>
+          <div class="field">
+            <label for="helpName">Your name</label>
+            <input id="helpName" type="text" readonly>
+          </div>
+          <div class="field" id="topicField">
+            <label for="helpTopic">Topic</label>
+            <select id="helpTopic">
+              <option>Problem signing in</option>
+              <option>Question about EGİS 7 results</option>
+              <option>Question about EGİS 8 results</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="helpMsg">Your message</label>
+            <textarea id="helpMsg" maxlength="1000" placeholder="Describe the problem you are facing"></textarea>
+            <div class="count"><span>Include the exam name if it matters.</span><span id="cnt">0 / 1000</span></div>
+          </div>
+          <button class="btn" id="helpBtn" type="submit"><span class="spin" aria-hidden="true"></span><span id="helpBtnTxt">Send message</span></button>
+        </form>
+        <aside class="side glass">
+          <h2>Before you send</h2>
+          <ol>
+            <li>Describe what happened in a few clear sentences.</li>
+            <li>Mention the exam, EGİS 7 or EGİS 8, if your question is about results.</li>
+            <li>Press Send to contact the Department of Education.</li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ACCOUNT (student) -->
+    <style>
+    .info{padding:28px}
+    .info h2{font-size:22px;font-weight:700;margin-bottom:18px}
+    .dl{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 24px;margin:0}
+    .dl div{padding:14px 16px;border-radius:14px;background:rgba(3,12,34,.5);border:1px solid var(--line)}
+    .dl dt{font-size:13px;color:var(--muted);font-weight:600}
+    .dl dd{margin:4px 0 0;font-family:var(--display);font-size:20px;font-weight:600}
+    .pass{position:relative;overflow:hidden;padding:clamp(24px,4vw,40px);border-radius:24px;border:1px solid rgba(76,195,255,.45);background:linear-gradient(135deg,rgba(47,123,255,.5),rgba(8,28,70,.75) 60%),rgba(8,28,70,.8);box-shadow:0 30px 70px rgba(0,10,40,.5),inset 0 1px 0 rgba(255,255,255,.12);cursor:default}
+    .pass::before{content:"";position:absolute;right:-90px;bottom:-110px;width:340px;height:340px;border-radius:50%;border:1px solid rgba(140,200,255,.25);box-shadow:0 0 0 40px rgba(140,180,255,.05),0 0 0 80px rgba(140,180,255,.03)}
+    .passtop{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+    .passtop h2{font-size:clamp(26px,4.5vw,42px);font-weight:800;letter-spacing:-.02em;margin-top:6px}
+    .qr{flex:none;width:clamp(96px,16vw,150px);aspect-ratio:1;background:#fff;border-radius:14px;padding:6px;box-shadow:0 10px 30px rgba(0,10,40,.45)}
+    .qr svg{display:block;width:100%;height:100%}
+    .passdl{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0 0}
+    .passdl dt{font-size:13px;color:#b6cdf2;font-weight:600}
+    .passdl dd{margin:3px 0 0;font-family:var(--display);font-size:20px;font-weight:700}
+    .code{position:relative;margin-top:28px;padding-top:22px;border-top:2px dashed rgba(160,200,255,.35)}
+    .code span{font-size:13px;color:#b6cdf2;font-weight:600;display:block}
+    .code strong{display:block;font-family:var(--mono);font-size:clamp(30px,6vw,52px);letter-spacing:.14em;color:var(--cyan);margin-top:4px;word-break:break-all;text-shadow:0 0 24px rgba(53,224,255,.45)}
+    .passfoot{position:relative;margin:16px 0 0;font-size:13px;color:#b6cdf2}
+    .funcs{margin:0 0 18px;padding-left:20px;color:#d6e4fb}
+    .funcs li{margin-bottom:8px}
+    @media (max-width:680px){.dl{grid-template-columns:1fr}.passdl{grid-template-columns:1fr}}
+    </style>
+    <section class="view" id="account" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Account</div>
+        <h1>My account</h1>
+        <p>Your student details and your pass for the next exam.</p>
+      </div>
+      <div class="info glass">
+        <h2>Student details</h2>
+        <dl class="dl">
+          <div><dt>Name of the Student</dt><dd id="acFirst"></dd></div>
+          <div><dt>Surname of the Student</dt><dd id="acLast"></dd></div>
+          <div><dt>School Number of the Student</dt><dd id="acSchool"></dd></div>
+          <div><dt>Account Type</dt><dd>Individual Student Account</dd></div>
+        </dl>
+      </div>
+      <section class="pass" aria-label="Exam entrance pass for EGİS 8">
+        <div class="passtop">
+          <div>
+            <div class="eyebrow">EGİS Results Portal &middot; Exam pass</div>
+            <h2>Next Exam: EGİS 8</h2>
+          </div>
+          <div class="qr" id="qr"></div>
+        </div>
+        <dl class="passdl">
+          <div><dt>Name of the Student</dt><dd id="psFirst"></dd></div>
+          <div><dt>Surname of the Student</dt><dd id="psLast"></dd></div>
+          <div><dt>School Number of the Student</dt><dd id="psSchool"></dd></div>
+        </dl>
+        <div class="code"><span>Exam Entrance Code</span><strong id="psCode"></strong></div>
+        <p class="passfoot">Use this code to join the exam. The Earth Tech Company &ndash; Department of Education</p>
+      </section>
+    </section>
+
+    <!-- ACCOUNT (admin) -->
+    <section class="view" id="a-account" hidden>
+      <div class="pagehead">
+        <div class="eyebrow">Administration &middot; Account</div>
+        <h1>Administration account</h1>
+        <p>Details of the account you are signed in with.</p>
+      </div>
+      <div class="info glass">
+        <h2>Functions</h2>
+        <p style="color:var(--muted);margin:-6px 0 12px">This account:</p>
+        <ul class="funcs">
+          <li>Can send announcements.</li>
+          <li>Can look at the students' results.</li>
+          <li>Is a common account that is not used by only a single person.</li>
+        </ul>
+        <dl class="dl">
+          <div><dt>Account Name</dt><dd>MA</dd></div>
+          <div><dt>Account Type</dt><dd>Common Administration Account</dd></div>
+        </dl>
+      </div>
+    </section>
+
+  </main>
+  <footer class="footer">&copy; 2026 The Earth Tech Company &ndash; Department of Education &middot; EGİS Results Portal</footer>
+</div>
+
+<script>
+/* Accounts. Copy a line to add someone. */
+var USERS = [
+  { username:"S(Stu)",   password:"12345", first:"Hale",  last:"Bal", school:"103",  code:"AB1038CE",  role:"student" },
+  { username:"Er(Stu)",  password:"12345", first:"Ercan", last:"Bal", school:"1937", code:"AJKD91H2V", role:"student" },
+  { username:"H(Stu)",   password:"12345", first:"Hande", last:"Bal", school:"1847", code:"JDB29KT",   role:"student" },
+  { username:"Sel(Stu)", password:"12345", first:"Selma", last:"Bal", school:"194",  code:"A3JDSJ2J",  role:"student" },
+  { username:"MA",       password:"12345", first:"Administration", last:"", role:"admin" }
+];
+var STUDENTS = USERS.filter(function(u){ return u.role==='student'; });
+
+/* Countries and their three most populated cities (city-proper figures, approximate). */
+var WORLD = {
+ "Asia":{
+  "Turkey":["İstanbul (European Headquarters and Atatürk's College)","Ankara (Capital)","İzmir"],
+  "China":["Shanghai","Beijing (Capital) (Asian Headquarters and Peking College)","Guangzhou"],
+  "India":["Mumbai","Delhi (Capital)","Bengaluru"],
+  "Japan":["Tokyo (Capital)","Yokohama","Osaka"],
+  "South Korea":["Seoul (Capital)","Busan","Incheon"],
+  "Indonesia":["Jakarta (Capital)","Surabaya","Bandung"],
+  "Pakistan":["Karachi","Lahore","Faisalabad"],
+  "Bangladesh":["Dhaka (Capital)","Chattogram","Khulna"],
+  "Saudi Arabia":["Riyadh (Capital)","Jeddah","Mecca"],
+  "Iran":["Tehran (Capital)","Mashhad","Isfahan"],
+  "Iraq":["Baghdad (Capital)","Mosul","Basra"],
+  "Philippines":["Quezon City","Manila (Capital)","Davao City"],
+  "Vietnam":["Ho Chi Minh City","Hanoi (Capital)","Haiphong"],
+  "Kazakhstan":["Almaty","Astana (Capital)","Shymkent"],
+  "Malaysia":["Kuala Lumpur (Capital)","Klang","Johor Bahru"],
+  "Uzbekistan":["Tashkent (Capital)","Samarkand","Namangan"],
+  "United Arab Emirates":["Dubai","Abu Dhabi (Capital)","Sharjah"],
+  "Azerbaijan":["Baku (Capital)","Ganja","Sumqayit"],
+  "Jordan":["Amman (Capital)","Zarqa","Irbid"]
+ },
+ "Africa":{
+  "Nigeria":["Lagos","Kano","Ibadan"],
+  "Egypt":["Cairo (Capital)","Alexandria","Giza"],
+  "South Africa":["Johannesburg","Cape Town (Legislative Capital)","Durban"],
+  "Ethiopia":["Addis Ababa (Capital)","Mekelle","Dire Dawa"],
+  "DR Congo":["Kinshasa (Capital)","Lubumbashi","Mbuji-Mayi"],
+  "Kenya":["Nairobi (Capital)","Mombasa","Nakuru"],
+  "Tanzania":["Dar es Salaam","Mwanza","Dodoma (Capital)"],
+  "Morocco":["Casablanca","Fez","Tangier"],
+  "Algeria":["Algiers (Capital)","Oran","Constantine"],
+  "Ghana":["Accra (Capital)","Kumasi","Tamale"]
+ },
+ "North America":{
+  "United States":["New York (North and South American Headquarters and Haverford College)","Los Angeles","Chicago","Washington (Capital) (Second North and South American Headquarters and Willson College)"],
+  "Canada":["Toronto","Montreal","Calgary"],
+  "Mexico":["Mexico City (Capital)","Tijuana","León"],
+  "Cuba":["Havana (Capital)","Santiago de Cuba","Camagüey"],
+  "Guatemala":["Guatemala City (Capital)","Mixco","Villa Nueva"],
+  "Honduras":["Tegucigalpa (Capital)","San Pedro Sula","Choloma"],
+  "Haiti":["Port-au-Prince (Capital)","Carrefour","Delmas"]
+ },
+ "South America":{
+  "Brazil":["São Paulo","Rio de Janeiro","Brasília (Capital)"],
+  "Argentina":["Buenos Aires (Capital)","Córdoba","Rosario"],
+  "Colombia":["Bogotá (Capital)","Medellín","Cali"],
+  "Peru":["Lima (Capital)","Arequipa","Trujillo"],
+  "Chile":["Santiago (Capital)","Valparaíso","Concepción"],
+  "Venezuela":["Caracas (Capital)","Maracaibo","Valencia"],
+  "Ecuador":["Guayaquil","Quito (Capital)","Cuenca"],
+  "Uruguay":["Montevideo (Capital)","Salto","Paysandú"],
+  "Paraguay":["Asunción (Capital)","Ciudad del Este","San Lorenzo"]
+ },
+ "Antarctica":{},
+ "Europe":{
+  "United Kingdom":["London (Capital) (Second European Headquarters and Ben College)","Birmingham","Leeds"],
+  "Germany":["Berlin (Capital)","Hamburg","Munich"],
+  "France":["Paris (Capital)","Marseille","Lyon"],
+  "Italy":["Rome (Capital)","Milan","Naples"],
+  "Spain":["Madrid (Capital)","Barcelona","Valencia"],
+  "Russia":["Moscow (Capital)","Saint Petersburg","Novosibirsk"],
+  "Poland":["Warsaw (Capital)","Kraków","Łódź"],
+  "Ukraine":["Kyiv (Capital)","Kharkiv","Odesa"],
+  "Netherlands":["Amsterdam (Capital)","Rotterdam","The Hague"],
+  "Greece":["Athens (Capital)","Thessaloniki","Patras"],
+  "Portugal":["Lisbon (Capital)","Porto","Vila Nova de Gaia"],
+  "Sweden":["Stockholm (Capital)","Gothenburg","Malmö"],
+  "Romania":["Bucharest (Capital)","Cluj-Napoca","Iași"],
+  "Belgium":["Brussels (Capital)","Antwerp","Ghent"],
+  "Switzerland":["Zurich","Geneva","Basel"],
+  "Austria":["Vienna (Capital)","Graz","Linz"],
+  "Ireland":["Dublin (Capital)","Cork","Limerick"],
+  "Norway":["Oslo (Capital)","Bergen","Trondheim"],
+  "Finland":["Helsinki (Capital)","Espoo","Tampere"]
+ },
+ "Australia":{
+  "Australia":["Sydney (Australian Headquarters and Opera House College)","Melbourne","Brisbane"],
+  "New Zealand":["Auckland","Wellington (Capital)","Christchurch"],
+  "Papua New Guinea":["Port Moresby (Capital)","Lae","Mount Hagen"],
+  "Fiji":["Suva (Capital)","Nadi","Lautoka"]
+ }
+};
+var CONTINENTS = ["Asia","Africa","North America","South America","Antarctica","Europe","Australia"];
+
+var ANNS = [
+  { title:"Announcement 1", tag:"EGİS 7", warn:false, body:["Dear Students,","EGİS 7 exam results have been published, but they cannot be seen through this system. To learn your results, please contact the Department of Education."] },
+  { title:"Announcement 2", tag:"EGİS 8", warn:true, body:["Dear Students,","EGİS 8 exam results will be available after the exam has been held. Nevertheless, the results are currently locked."] }
+];
+
+var $ = function(id){ return document.getElementById(id); };
+var $$ = function(sel){ return Array.prototype.slice.call(document.querySelectorAll(sel)); };
+function esc(v){ var d=document.createElement('div'); d.textContent=String(v); return d.innerHTML; }
+var current = null;
+
+/* Icons */
+var ICONS = {
+  home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/>',
+  results:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  ann:'<path d="M4 10v4h3l7 4V6L7 10H4Z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+  help:'<path d="M4 5h16v11H9l-5 4V5Z"/>',
+  papers:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
+  acct:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/>'
+};
+function icon(n){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>'; }
+var INFO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
+var LOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+
+/* Rotating globe */
+var reduce = window.matchMedia('(prefers-color-scheme: dark)') && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var globes = [];
+function makeGlobe(canvas){
+  var ctx = canvas.getContext('2d'), pts = [], N = 1100, w = 0, h = 0, rot = 0;
+  for(var i=0;i<N;i++){ var y=1-2*(i+.5)/N, r=Math.sqrt(1-y*y), t=i*2.399963; pts.push([Math.cos(t)*r,y,Math.sin(t)*r]); }
+  function size(){ var d=window.devicePixelRatio||1; w=canvas.clientWidth; h=canvas.clientHeight; canvas.width=w*d; canvas.height=h*d; ctx.setTransform(d,0,0,d,0,0); }
+  function draw(){
+    if(!canvas.offsetParent) return;
+    if(canvas.clientWidth!==w||canvas.clientHeight!==h) size();
+    ctx.clearRect(0,0,w,h);
+    var R=Math.min(w,h)*.36, cx=w/2, cy=h/2, tilt=-.38, ct=Math.cos(tilt), st=Math.sin(tilt);
+    var g=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.9); g.addColorStop(0,'rgba(47,123,255,.38)'); g.addColorStop(1,'rgba(47,123,255,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+    var cr=Math.cos(rot), sr=Math.sin(rot);
+    for(var i=0;i<N;i++){
+      var p=pts[i], x=p[0]*cr+p[2]*sr, z=-p[0]*sr+p[2]*cr, y2=p[1]*ct-z*st, z2=p[1]*st+z*ct, k=(z2+1)/2;
+      var city=(i%41===0), a=.12+.88*k*k;
+      ctx.beginPath(); ctx.arc(cx+x*R,cy+y2*R,(city?2.4:1.1)+1.3*k,0,6.283);
+      ctx.fillStyle=city?'rgba(53,224,255,'+Math.min(1,a+.2)+')':'rgba(130,190,255,'+a+')'; ctx.fill();
+    }
+    ctx.lineWidth=1; ctx.strokeStyle='rgba(120,180,255,.3)';
+    ctx.beginPath(); ctx.ellipse(cx,cy,R*1.32,R*.42,-.45,0,6.283); ctx.stroke();
+    ctx.strokeStyle='rgba(120,180,255,.18)';
+    ctx.beginPath(); ctx.ellipse(cx,cy,R*1.58,R*.6,.3,0,6.283); ctx.stroke();
+    var s=rot*1.7, ca=Math.cos(-.45), sa=Math.sin(-.45);
+    ctx.beginPath(); ctx.arc(cx+Math.cos(s)*R*1.32*ca-Math.sin(s)*R*.42*sa, cy+Math.cos(s)*R*1.32*sa+Math.sin(s)*R*.42*ca,4.5,0,6.283);
+    ctx.fillStyle='#35e0ff'; ctx.shadowColor='#35e0ff'; ctx.shadowBlur=14; ctx.fill(); ctx.shadowBlur=0;
+  }
+  return { draw:draw, step:function(){ rot+=.004; } };
+}
+$$('canvas.globe').forEach(function(c){ globes.push(makeGlobe(c)); });
+function loop(){ globes.forEach(function(g){ g.step(); g.draw(); }); if(!reduce) requestAnimationFrame(loop); }
+loop();
+function redrawGlobes(){ globes.forEach(function(g){ g.draw(); }); }
+window.addEventListener('resize', redrawGlobes);
+
+/* Decorative QR pattern, seeded from the entrance code so each student keeps the same one. */
+function seedOf(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function rng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function qrSvg(seed){
+  var n=25, q=2, size=n+2*q, rand=rng(seedOf(seed)), d='';
+  function add(x,y){ d+='M'+(x+q)+' '+(y+q)+'h1v1h-1z'; }
+  function zone(x,y){ return (x<8&&y<8)||(x>=n-8&&y<8)||(x<8&&y>=n-8); }
+  for(var y=0;y<n;y++) for(var x=0;x<n;x++){ if(!zone(x,y) && rand()>.52) add(x,y); }
+  [[0,0],[n-7,0],[0,n-7]].forEach(function(o){
+    for(var dy=0;dy<7;dy++) for(var dx=0;dx<7;dx++){
+      if(dx===0||dx===6||dy===0||dy===6||(dx>=2&&dx<=4&&dy>=2&&dy<=4)) add(o[0]+dx,o[1]+dy);
+    }
+  });
+  return '<svg viewBox="0 0 '+size+' '+size+'" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="'+size+'" height="'+size+'" fill="#fff"/><path d="'+d+'" fill="#06183a"/></svg>';
+}
+
+/* Tabs and views */
+var TABS = {
+  student:[['home','Home','home'],['results','Results','results'],['papers','Exam Materials','papers'],['announcements','Announcements','ann'],['assistance','Assistance','help'],['account','Account','acct']],
+  admin:[['a-home','Main Page','home'],['a-results','Results','results'],['a-papers','Exam Materials','papers'],['a-announcements','Announcements','ann'],['assistance','Assistance','help'],['a-account','Account','acct']]
+};
+var VIEWS = ['home','a-home','results','a-results','papers','a-papers','study','announcements','a-announcements','a-compose','assistance','account','a-account'];
+function buildTabs(role){
+  var nav = $('tabs'); nav.innerHTML = '';
+  TABS[role].forEach(function(t){
+    var b = document.createElement('button'); b.className='tab'; b.type='button'; b.setAttribute('data-view',t[0]);
+    b.innerHTML = icon(t[2]) + esc(t[1]);
+    b.addEventListener('click', function(){ show(t[0]); window.scrollTo(0,0); });
+    nav.appendChild(b);
+  });
+}
+function show(name){
+  VIEWS.forEach(function(v){ $(v).hidden = v!==name; });
+  var tabName = name==='a-compose' ? 'a-announcements' : (name==='study' ? (current && current.role==='admin' ? 'a-papers' : 'papers') : name);
+  $$('.tab').forEach(function(t){
+    if(t.getAttribute('data-view')===tabName) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current');
+  });
+  redrawGlobes();
+}
+$$('[data-go]').forEach(function(b){ b.addEventListener('click', function(){ show(b.getAttribute('data-go')); window.scrollTo(0,0); }); });
+
+/* Login */
+var form = $('loginForm'), errEl = $('err'), passIn = $('password');
+$('toggle').addEventListener('click', function(){
+  var showIt = passIn.type === 'password';
+  passIn.type = showIt ? 'text' : 'password';
+  this.textContent = showIt ? 'Hide' : 'Show';
+  this.setAttribute('aria-pressed', String(showIt));
+});
+form.addEventListener('submit', function(e){
+  e.preventDefault();
+  var u = $('username').value.trim().toLowerCase(), p = passIn.value;
+  var user = USERS.filter(function(x){ return x.username.toLowerCase()===u && x.password===p; })[0];
+  if(!user){
+    errEl.textContent = 'Wrong username or password. Check both and try again.';
+    form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+    passIn.select(); return;
+  }
+  errEl.textContent = ''; enter(user);
+});
+
+function fullName(u){ return u.first + (u.last ? ' ' + u.last : ''); }
+function enter(user){
+  current = user;
+  var admin = user.role==='admin';
+  $('whoName').textContent = fullName(user);
+  $('whoRole').textContent = admin ? 'Common administration account' : 'Student';
+  $('avatar').textContent = user.first.charAt(0).toUpperCase();
+  $('helpName').value = fullName(user);
+  $('topicField').hidden = admin;
+  buildTabs(user.role);
+  if(admin){
+    $('aHello').innerHTML = 'Welcome, <span></span>'; $('aHello').querySelector('span').textContent = user.first + '.';
+    $('anDate').value = todayStr();
+    show('a-home');
+  } else {
+    $('hello').innerHTML = 'Hello, <span></span>'; $('hello').querySelector('span').textContent = fullName(user) + '.';
+    $('acFirst').textContent = $('psFirst').textContent = user.first;
+    $('acLast').textContent = $('psLast').textContent = user.last;
+    $('acSchool').textContent = $('psSchool').textContent = user.school;
+    $('psCode').textContent = user.code;
+    $('qr').innerHTML = qrSvg(user.code);
+    show('home');
+  }
+  $('login').hidden = true; $('app').hidden = false; window.scrollTo(0,0);
+}
+function todayStr(){ var d=new Date(), p=function(n){ return (n<10?'0':'')+n; }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+
+$('logout').addEventListener('click', function(){
+  current = null; $('app').hidden = true; $('login').hidden = false;
+  form.reset(); passIn.type='password'; $('toggle').textContent='Show';
+  resetResults(); resetAdminResults(); resetHelp(); resetAnn(); $('username').focus();
+});
+
+/* Announcement cards */
+function annHTML(){
+  return ANNS.map(function(a){
+    return '<article class="ann glass"><div class="anntop"><h2>'+esc(a.title)+'</h2><span class="badge'+(a.warn?' lockd':'')+'">'+esc(a.tag)+'</span></div>'+
+      a.body.map(function(p){ return '<p>'+esc(p)+'</p>'; }).join('')+
+      '<div class="sign">On behalf of the Department of Education,<b>James Johnson</b>EGİS Exams Coordinator</div></article>';
+  }).join('');
+}
+/* Exam papers */
+var PAPERS = [
+  { title:"EGİS 7 PDF", url:"https://www.canva.com/design/DAHaIc9Pgdk/NJUBoSX1ORKpZLvx41Rywg/edit", desc:"The EGİS 7 exam booklet (Booklet A) with the Math and Science sections.", meta:"Opens in Canva", students:true },
+  { title:"EGİS 7 Grading Booklet PDF", url:"https://www.canva.com/design/DAHaykaoKOM/NEfAp5eRfTxE-Skz8_-n-g/edit", desc:"The EGİS 7 grading booklet (Booklet A) with the scoring notes for every question.", meta:"Opens in Canva", students:true },
+  { title:"EGİS 8 PDF", url:"https://www.canva.com/design/DAHbt7AhWT0/6sJvuu98YuS-WNkNQESBoA/edit", desc:"The EGİS 8 exam booklet (Booklet A).", meta:"Opens in Canva", students:false, draft:true }
+];
+function paperHTML(list){
+  return list.map(function(p){
+    return '<article class="paper glass'+(p.draft?' draft':'')+'"><div class="ptop"><div class="pdfi" aria-hidden="true">PDF</div>'+
+      (p.draft?'<span class="badge lockd">Still being prepared</span>':'<span class="badge">Previous exam</span>')+'</div>'+
+      '<h2>'+esc(p.title)+'</h2><p>'+esc(p.desc)+'</p>'+
+      (p.draft?'<div class="notice">'+INFO_ICON+'<p>The EGİS 8 exam is still not finished and is still being prepared.</p></div>':'')+
+      '<div class="meta">'+esc(p.meta)+'</div>'+
+      '<div class="pacts"><a class="btn" href="'+p.url+'" target="_blank" rel="noopener">Open '+esc(p.title)+'</a></div></article>';
+  }).join('');
+}
+$('paperList').innerHTML = paperHTML(PAPERS.filter(function(p){ return p.students && !p.draft; }));
+$('aPaperList').innerHTML = paperHTML(PAPERS.filter(function(p){ return !p.draft; }));
+$('aUpcomingList').innerHTML = paperHTML(PAPERS.filter(function(p){ return p.draft; }));
+
+/* Exam studying material. To add more material, copy the whole { id ... } block inside STUDY and change it. */
+var STUDY = [
+ { id:"s1", title:"Exam Studying Material 1",
+   desc:"Practice questions in Math and Science. Try each question first, then press the button to see its answer.",
+   parts:[
+  { name:"Math (Matematik)", qs:[
+   { label:"Soru 1", q:"Aşağıda verilen denkleme göre x değerini bulunuz.\n4x − 7 = 21",
+     a:"x = 7\n4x = 21 + 7 ⇒ 4x = 28 ⇒ x = 7" },
+   { label:"Soru 2", q:"Bir kutuda 4 tane sarı, 5 tane yeşil ve 3 tane mor bilye vardır. Kutudan rastgele çekilen bir bilyenin yeşil olma olasılığı kaçtır?",
+     a:"5/12\nToplam bilye sayısı: 4 + 5 + 3 = 12. Yeşil bilye sayısı 5 olduğu için olasılık 5/12'dir." },
+   { label:"Soru 3", q:"△KLM bir ikizkenar üçgendir ve |KL| = |KM|'dir. Tepe açısı olan ∠LKM = 50° ise, taban açılarının her birinin kaç derece olduğunu bulunuz.",
+     a:"65°\n(180° − 50°) ÷ 2 = 130° ÷ 2 = 65°" },
+   { label:"Soru 4", q:"Bir dik üçgenin hipotenüsü (en uzun kenarı) 13 cm ve dik kenarlarından biri 5 cm ise diğer dik kenarının uzunluğu kaç santimetredir?",
+     a:"12 cm\n5² + x² = 13² ⇒ 25 + x² = 169 ⇒ x² = 144 ⇒ x = 12 cm" },
+   { label:"Soru 5", q:"Çokgenlerin iç açıları toplamı (n − 2) × 180° formülü ile hesaplanır (n: kenar sayısı). Buna göre düzgün bir sekizgenin bir iç açısı ile düzgün bir beşgenin bir iç açısı arasındaki fark kaç derecedir?",
+     a:"27°\nDüzgün sekizgenin bir iç açısı: (8 − 2) × 180° ÷ 8 = 1080° ÷ 8 = 135°\nDüzgün beşgenin bir iç açısı: (5 − 2) × 180° ÷ 5 = 540° ÷ 5 = 108°\nFark: 135° − 108° = 27°" },
+   { label:"Soru 6", q:"Dik kenarları 7 cm ve 24 cm, hipotenüsü 25 cm olan bir ABC dik üçgeninde (∠B = 90°, |AB| = 24 cm, |BC| = 7 cm, |AC| = 25 cm), cos Â değerini bulunuz.\n(İpucu: cos Â = Komşu Dik Kenar ÷ Hipotenüs)",
+     a:"24/25\ncos Â = |AB| ÷ |AC| = 24/25" },
+   { label:"Soru 7", q:"Bir bilgisayar programı girilen sayıya sırasıyla şu işlemleri uygulamaktadır:\n1. Sayının 3 katını al.\n2. Sonuç 30'dan küçükse 1. adıma dön; değilse 3. adıma geç.\n3. Sayının karekökünü al.\n4. Elde edilen sayıyı b'ye eşitle ve b² + 3b işlemini hesapla.\n5. Sonuç 150'den küçükse 4. adıma dön (yeni sayıyı b kabul ederek); değilse sonucu ekrana yaz.\nPrograma 4 sayısı girilirse ekranda yazacak son değer kaç olur?",
+     a:"3078\nAdım 1-2: 4 × 3 = 12 (30'dan küçük, başa dön) → 12 × 3 = 36 (30'dan küçük değil, devam et).\nAdım 3: √36 = 6.\nAdım 4-5: b = 6 ⇒ 6² + 3·6 = 36 + 18 = 54 (150'den küçük, 4. adıma dön) → b = 54 ⇒ 54² + 3·54 = 2916 + 162 = 3078 (150'den küçük değil, sonuç ekrana yazılır)." },
+   { label:"Soru 8", q:"Bir fonksiyonun tersi bulunurken f(x) yerine y yazılır, x ile y yer değiştirilir ve y yalnız bırakılır. Buna göre f⁻¹(x) = 4x − 12 olduğuna göre f(x) fonksiyonunu bulunuz.",
+     a:"f(x) = (x + 12) ÷ 4\ny = 4x − 12 ⇒ x = 4y − 12 ⇒ x + 12 = 4y ⇒ y = (x + 12) ÷ 4" },
+   { label:"Soru 9", q:"Sabit süratle birbirine doğru hareket eden K ve L araçlarının aralarındaki C buluşma noktasına olan uzaklıklarının zamana göre değişimi incelenmektedir:\n• K aracı başlangıçta C noktasına 450 km uzaklıktadır ve 3 saat sonra C noktasına olan uzaklığı 270 km'ye düşmektedir.\n• L aracı başlangıçta C noktasına 320 km uzaklıktadır ve 2 saat sonra C noktasına olan uzaklığı 180 km'ye düşmektedir.\nBuna göre K ve L araçlarının başlangıçtaki konumları arasındaki toplam mesafe kaç metredir?",
+     a:"770.000 metre\nK'nin başlangıçtaki uzaklığı 450 km, L'nin başlangıçtaki uzaklığı 320 km.\nToplam mesafe: 450 + 320 = 770 km = 770.000 m" }
+  ]},
+  { name:"Science (Fen Bilimleri)", qs:[
+   { label:"Soru 1 (Çevre Bilinci)", q:"Bir öğrenci hazırladığı çevre afişine “Atıkları geri dönüştürmeye gerek yoktur, doğa kendi kendini her zaman temizler.” yazmıştır. Bu ifadedeki bilimsel hatayı açıklayınız ve afişe yazılması gereken doğru sloganı öneriniz.",
+     a:"Hata ve Düzeltme: Doğanın atıkları yok etme kapasitesi sınırlıdır. Özellikle plastik, cam ve metal gibi atıklar doğada yüzyıllarca kaybolmaz ve çevre kirliliğine yol açar.\nDoğru Slogan Önerisi: “Atıklarını geri dönüştür, doğayı ve geleceğini koru!”" },
+   { label:"Soru 2 (Fotosentez)", q:"Bitkilerin fotosentez yapabilmesi için dış ortamdan aldığı maddeler ve enerji kaynağı nelerdir? Fotosentez sonucunda hangi ürünler açığa çıkar? Ayrı ayrı listeleyiniz.",
+     a:"Alınanlar: Karbondioksit (CO₂), su (H₂O) ve güneş ışığı (ışık enerjisi).\nÜretilenler: Glikoz (besin) ve oksijen (O₂)." },
+   { label:"Soru 3 (Hareket ve Hız)", q:"Başlangıç noktasında (t = 0 s, konum = 0 m) duran bir bisikletli, düz bir yolda ilerleyerek t = 8 saniye sonunda 120 metre konumuna ulaşıyor.\na) Bisikletlinin yer değiştirmesi kaç metredir?\nb) Bisikletlinin ortalama hızı kaç m/s'dir?",
+     a:"a) Yer değiştirme: Δx = 120 m − 0 m = 120 m\nb) Hız: v = 120 m ÷ 8 s = 15 m/s" },
+   { label:"Soru 4 (Isı ve Sıcaklık)", q:"Öz ısısı 1 cal/g°C olan su için Q = m · c · Δt formülünü kullanarak aşağıdaki soruları çözünüz:\na) 40 gram suyun sıcaklığını 15°C artırmak için verilmesi gereken ısı enerjisi kaç kaloridir?\nb) 20°C sıcaklıktaki 250 gram suyu kaynama noktası olan 100°C'ye çıkarmak için ısıtıcının suya aktarması gereken toplam ısı enerjisi kaç kaloridir?",
+     a:"a) Q = 40 · 1 · 15 = 600 cal\nb) Δt = 100°C − 20°C = 80°C ⇒ Q = 250 · 1 · 80 = 20.000 cal" },
+   { label:"Soru 5 (Kimyasal Tepkimeler)", q:"a) Suda çözünmüş iki farklı renksiz çözelti karıştırıldığında kabın dibinde sarı renkli, suda çözünmeyen katı bir madde oluştuğu gözlemleniyor. Bu tepkimenin türünü yazıp kısaca açıklayınız.\nb) C + O₂ → CO₂ tepkimesi hangi tepkime türlerine örnek olarak verilebilir? (İki farklı tür yazarak açıklayınız.)\nc) Kapalı bir kapta gerçekleşen kimyasal bir tepkimeye giren maddelerin toplam kütlesi 420 gramdır ve tepkimeye giren maddeler azot, hidrojen ve oksijen elementlerinden oluşmaktadır. Tepkime sonunda oluşan ürünlerin toplam kütlesi ve içerdikleri element çeşitleri nelerdir? Nedenini açıklayınız.",
+     a:"a) Çökelme tepkimesi: İki sulu çözeltinin karıştırılması sonucunda suda çözünmeyen katı bir madde (çökelek) oluştuğu için bu tepkime çökelme tepkimesidir.\nb) Yanma ve birleşme (sentez) tepkimesi: Karbon maddesi oksijen (O₂) ile tepkimeye girdiği için yanma tepkimesidir. İki farklı madde birleşerek tek bir bileşik (CO₂) oluşturduğu için aynı zamanda birleşme (sentez) tepkimesidir.\nc) Kimyasal tepkimelerde toplam kütle ve atom çeşitleri korunduğu için tepkime sonunda oluşan ürünlerin toplam kütlesi yine 420 gramdır ve ürünler yalnızca azot, hidrojen ve oksijen elementlerinden oluşur." }
+  ]}
+ ]}
+];
+function studyCount(m){ return m.parts.reduce(function(n,p){ return n + p.qs.length; }, 0); }
+function studyCardsHTML(){
+  return STUDY.map(function(m){
+    return '<article class="paper glass"><div class="ptop"><div class="pdfi" aria-hidden="true">Q&amp;A</div><span class="badge">Exam studying material</span></div>'+
+      '<h2>'+esc(m.title)+'</h2><p>'+esc(m.desc)+'</p>'+
+      '<div class="meta">'+studyCount(m)+' questions &middot; '+m.parts.map(function(p){ return esc(p.name.split(' (')[0]); }).join(' and ')+'</div>'+
+      '<div class="pacts"><button class="btn openstudy" type="button" data-id="'+m.id+'">Open material</button></div></article>';
+  }).join('');
+}
+$('studyList').innerHTML = studyCardsHTML();
+$('aStudyList').innerHTML = studyCardsHTML();
+function openStudy(id){
+  var m = STUDY.filter(function(x){ return x.id===id; })[0]; if(!m) return;
+  $('studyTitle').textContent = m.title; $('studyDesc').textContent = m.desc;
+  $('studyBody').innerHTML = m.parts.map(function(p){
+    return '<section class="qpart"><h2 class="partt">'+esc(p.name)+'</h2>'+p.qs.map(function(q){
+      return '<article class="qcard glass"><div class="qtop"><span class="badge">'+esc(q.label)+'</span></div>'+
+        '<p class="qtext">'+esc(q.q)+'</p>'+
+        '<button class="btn ghost ansbtn" type="button" aria-expanded="false" style="padding:10px 18px">Show answer</button>'+
+        '<div class="ans" hidden><b>Answer</b><p class="qtext">'+esc(q.a)+'</p></div></article>';
+    }).join('')+'</section>';
+  }).join('');
+  show('study'); window.scrollTo(0,0);
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest ? e.target.closest('.openstudy,.ansbtn') : null;
+  if(!t) return;
+  if(t.classList.contains('openstudy')){ openStudy(t.getAttribute('data-id')); return; }
+  var ans = t.nextElementSibling, open = ans.hidden;
+  ans.hidden = !open; t.setAttribute('aria-expanded', String(open)); t.textContent = open ? 'Hide answer' : 'Show answer';
+});
+$('studyBack').addEventListener('click', function(){ show(current && current.role==='admin' ? 'a-papers' : 'papers'); window.scrollTo(0,0); });
+
+$('annList').innerHTML = annHTML();
+$('aAnnList').innerHTML = annHTML();
+
+/* Student results */
+var detail = $('detail');
+function resetResults(){
+  detail.className = 'detail glass prompt'; detail.textContent = 'Select EGİS 7 or EGİS 8 above to continue.';
+  $$('#results .exam').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+}
+$$('#results .exam').forEach(function(b){
+  b.addEventListener('click', function(){
+    var which = b.getAttribute('data-exam');
+    $$('#results .exam').forEach(function(x){ x.setAttribute('aria-pressed', String(x===b)); });
+    detail.className = 'detail glass';
+    if(which==='egis7'){
+      detail.innerHTML = '<h2>EGİS 7 results</h2><div class="notice">'+INFO_ICON+'<p><strong>Results are not shown on this system</strong>EGİS 7 results have been published to the students, but they have not been added to this system. To find out your results, please speak with the Department of Education.</p></div>';
+    } else {
+      var names = ['Total Points','Ranking','Correct Answers','Wrong Answers','Net Score','Percentile'];
+      var t = names.map(function(n,i){ return '<div class="rt"><span>'+n+'</span><strong>'+(i%2?'N/A':'-')+'</strong><small>'+LOCK_ICON+'Locked</small></div>'; }).join('');
+      detail.innerHTML = '<h2>EGİS 8 results</h2><div class="notice">'+LOCK_ICON+'<p><strong>Results are not published, so they are locked</strong>The EGİS 8 exam has not been held yet. Your results will appear here after they are published.</p></div><div class="rtiles">'+t+'</div>';
+    }
+  });
+});
+
+/* Admin results: exam, then continent, country, city, students */
+var aDetail = $('aDetail'), aLoc = $('aLoc'), countrySel = $('countrySel'), cityBox = $('cityBox'), stuBox = $('stuBox'), contRow = $('contRow');
+var selContinent = null, selCountry = null;
+CONTINENTS.forEach(function(c){
+  var b = document.createElement('button'); b.type='button'; b.className='cbtn'; b.textContent=c; b.setAttribute('aria-pressed','false');
+  b.addEventListener('click', function(){ pickContinent(c); });
+  contRow.appendChild(b);
+});
+function resetLoc(){
+  selContinent = null; selCountry = null;
+  $$('#contRow .cbtn').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+  countrySel.innerHTML = '<option>Choose a continent first</option>'; countrySel.disabled = true;
+  cityBox.innerHTML = '<div class="empty">Choose a country to see its cities.</div>';
+  stuBox.hidden = true; stuBox.innerHTML = '';
+}
+function resetAdminResults(){
+  aDetail.className = 'detail glass prompt'; aDetail.textContent = 'Select EGİS 7 or EGİS 8 above to continue.';
+  $$('#a-results .aexam').forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+  aLoc.hidden = true; resetLoc();
+}
+$$('#a-results .aexam').forEach(function(b){
+  b.addEventListener('click', function(){
+    var which = b.getAttribute('data-exam');
+    $$('#a-results .aexam').forEach(function(x){ x.setAttribute('aria-pressed', String(x===b)); });
+    aDetail.className = 'detail glass';
+    if(which==='egis7'){
+      aLoc.hidden = true; resetLoc();
+      aDetail.innerHTML = '<h2>EGİS 7 results</h2><div class="notice">'+INFO_ICON+'<p><strong>Students cannot see these results</strong>The EGİS 7 results have been published, but they have not been put on this system, so students cannot see them here.</p></div>';
+    } else {
+      aDetail.innerHTML = '<h2>EGİS 8 results</h2><div class="notice">'+LOCK_ICON+'<p><strong>The exam has not been held yet</strong>The EGİS 8 exam has not been held yet, so its results are not published and are locked.</p></div>';
+      aLoc.hidden = false;
+    }
+  });
+});
+function pickContinent(c){
+  selContinent = c; selCountry = null;
+  $$('#contRow .cbtn').forEach(function(b){ b.setAttribute('aria-pressed', String(b.textContent===c)); });
+  stuBox.hidden = true; stuBox.innerHTML = '';
+  var list = Object.keys(WORLD[c]).sort(function(a,b){ return a.localeCompare(b,'en'); });
+  if(!list.length){
+    countrySel.innerHTML = '<option>No countries in '+esc(c)+'</option>'; countrySel.disabled = true;
+    cityBox.innerHTML = '<div class="empty">'+esc(c)+' has no countries or cities, so there is nothing more to choose.</div>';
+    return;
+  }
+  countrySel.innerHTML = '<option value="">Choose a country in '+esc(c)+'</option>' + list.map(function(n){ return '<option>'+esc(n)+'</option>'; }).join('');
+  countrySel.disabled = false;
+  cityBox.innerHTML = '<div class="empty">Choose a country to see its cities.</div>';
+}
+countrySel.addEventListener('change', function(){
+  stuBox.hidden = true; stuBox.innerHTML = '';
+  if(!countrySel.value){ selCountry = null; cityBox.innerHTML = '<div class="empty">Choose a country to see its cities.</div>'; return; }
+  selCountry = countrySel.value;
+  var cities = WORLD[selContinent][selCountry];
+  cityBox.innerHTML = '<div class="citygrid"></div>';
+  var grid = cityBox.firstChild;
+  cities.forEach(function(full){
+    var name = full.split(' (')[0], rest = full.slice(name.length).trim();
+    var b = document.createElement('button'); b.type='button'; b.className='city'; b.setAttribute('aria-pressed','false');
+    b.innerHTML = '<b>'+esc(name)+'</b>'+(rest?'<span>'+esc(rest)+'</span>':'');
+    b.addEventListener('click', function(){
+      $$('#cityBox .city').forEach(function(x){ x.setAttribute('aria-pressed', String(x===b)); });
+      showStudents(name, selCountry);
+    });
+    grid.appendChild(b);
+  });
+});
+function showStudents(city, country){
+  if(!(city==='İzmir' && country==='Turkey')){
+    stuBox.innerHTML = '<div class="steplabel"><i>4</i>Students in '+esc(city)+', '+esc(country)+'</div>'+
+      '<div class="empty">No students found in '+esc(city)+'.</div>';
+    stuBox.hidden = false;
+    return;
+  }
+  var rows = STUDENTS.map(function(s){
+    return '<tr><td>'+esc(fullName(s))+'</td><td>'+esc(s.school)+'</td><td><span class="lockpill">'+LOCK_ICON+'Cannot be seen</span></td></tr>';
+  }).join('');
+  stuBox.innerHTML = '<div class="steplabel"><i>4</i>Students in '+esc(city)+', '+esc(country)+'</div>'+
+    '<div class="notice" style="margin-top:0">'+LOCK_ICON+'<p><strong>Results cannot be seen</strong>The EGİS 8 results are not published, so none of the students\' results can be seen yet.</p></div>'+
+    '<div class="tablewrap"><table class="stutable"><thead><tr><th>Student</th><th>School Number</th><th>EGİS 8 result</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  stuBox.hidden = false;
+}
+
+/* Assistance */
+var msg = $('helpMsg'), st = $('helpStatus'), btn = $('helpBtn'), sendTimer = null;
+function say(el, cls, text){ el.className = 'status show ' + cls; el.textContent = text; }
+function resetHelp(){ clearTimeout(sendTimer); msg.value=''; $('cnt').textContent='0 / 1000'; st.className='status'; st.textContent=''; btn.disabled=false; btn.classList.remove('sending'); $('helpBtnTxt').textContent='Send message'; }
+msg.addEventListener('input', function(){ $('cnt').textContent = msg.value.length + ' / 1000'; });
+$('helpForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  if(!msg.value.trim()){ say(st,'warn','Write your message before you send it.'); msg.focus(); return; }
+  st.className='status'; btn.disabled=true; btn.classList.add('sending'); $('helpBtnTxt').textContent='Sending...';
+  sendTimer = setTimeout(function(){
+    btn.disabled=false; btn.classList.remove('sending'); $('helpBtnTxt').textContent='Send message';
+    say(st,'bad','Your message cannot be sent at the moment. Please try again later.');
+  }, 900);
+});
+
+/* Write an announcement */
+var annSt = $('annStatus'), annBtn = $('annBtn'), annTimer = null;
+function resetAnn(){
+  clearTimeout(annTimer); $('annForm').reset(); $('anCnt').textContent='0 / 2000';
+  annSt.className='status'; annSt.textContent=''; annBtn.disabled=false; annBtn.classList.remove('sending'); $('annBtnTxt').textContent='Send';
+}
+$('anText').addEventListener('input', function(){ $('anCnt').textContent = this.value.length + ' / 2000'; });
+$('annForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var ok = ['anName','anSurname','anDate','anText'].every(function(id){ return $(id).value.trim(); });
+  if(!ok){ say(annSt,'warn','Fill in the name, surname, date and announcement text before you send.'); return; }
+  annSt.className='status'; annBtn.disabled=true; annBtn.classList.add('sending'); $('annBtnTxt').textContent='Sending...';
+  annTimer = setTimeout(function(){
+    annBtn.disabled=false; annBtn.classList.remove('sending'); $('annBtnTxt').textContent='Send';
+    say(annSt,'bad','Your announcement cannot be sent at the moment. Please try again later.');
+  }, 900);
+});
+</script>
+</body>
+</html>
